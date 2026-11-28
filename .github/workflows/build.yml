@@ -1,5 +1,3 @@
-Build xiao thread rcp
- · YML
 name: Build XIAO Thread RCP
 on:
   workflow_dispatch:
@@ -20,7 +18,7 @@ jobs:
           west init -l zephyr
           west update --narrow -o=--depth=1 openthread hal_nordic cmsis mbedtls picolibc segger
           west zephyr-export
- 
+
           # Das Board definiert den USB-Port (board_cdc_acm_uart) bereits selbst
           cat << 'EOF' > /tmp/zephyr/xiao.overlay
           / {
@@ -29,12 +27,12 @@ jobs:
             };
           };
           EOF
- 
+
           west build -p always -b xiao_ble/nrf52840 zephyr/samples/net/openthread/coprocessor -- \
             -DEXTRA_CONF_FILE="overlay-rcp.conf;overlay-usb-nrf-br.conf" \
             -DEXTRA_DTC_OVERLAY_FILE=/tmp/zephyr/xiao.overlay \
             -DCONFIG_UART_CONSOLE=n
- 
+
           cp build/zephyr/zephyr.uf2 "$GITHUB_WORKSPACE/xiao-thread-rcp.uf2"
       - name: Upload UF2
         uses: actions/upload-artifact@v4
@@ -42,4 +40,3 @@ jobs:
           name: xiao-thread-rcp
           path: xiao-thread-rcp.uf2
           if-no-files-found: error
- 
