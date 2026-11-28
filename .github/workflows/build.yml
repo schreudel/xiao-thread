@@ -9,6 +9,7 @@ jobs:
     steps:
       - name: Build UF2
         run: |
+          export HOME=/tmp
           REPO="https://github.com""/zephyrproject-rtos/zephyr.git"
           git clone --depth 1 --branch v4.1.0 "$REPO" /tmp/zephyr/zephyr
           cd /tmp/zephyr
