@@ -1,0 +1,21 @@
+name: Build XIAO Thread RCP
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: zephyrprojectrtos/zephyr-build:latest
+    steps:
+      - name: Build UF2
+        run: |
+          west init -m https://github.com --mr v3.7.0 /tmp/zephyr
+          cd /tmp/zephyr
+          west update openthread hal_nordic
+          west build -b xiao_ble/nrf52840 samples/net/openthread/coprocessor -- -DOVERLAY_CONFIG=overlay-usb-nrf-br.conf
+          cp build/zephyr/zephyr.uf2 $GITHUB_WORKSPACE/xiao-thread-rcp.uf2
+      - name: Upload UF2
+        uses: actions/upload-artifact@v4
+        with:
+          name: xiao-thread-rcp
+          path: xiao-thread-rcp.uf2
