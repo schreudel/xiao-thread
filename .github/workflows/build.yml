@@ -16,7 +16,7 @@ jobs:
           west init -l zephyr
           west update -n -o=--depth=1 openthread hal_nordic cmsis mbedtls picolibc
           west sdk install -d /tmp/zephyr-sdk -t arm-zephyr-eabi
-          west build -b xiao_ble/nrf52840 zephyr/samples/net/openthread/coprocessor -- -DOVERLAY_CONFIG="overlay-rcp.conf;overlay-usb.conf"
+          west build -b xiao_ble/nrf52840 zephyr/samples/net/openthread/coprocessor -- -DOVERLAY_CONFIG="overlay-rcp.conf;overlay-usb-nrf-br.conf"
           cp build/zephyr/zephyr.uf2 $GITHUB_WORKSPACE/xiao-thread-rcp.uf2
       - name: Upload UF2
         uses: actions/upload-artifact@v4
