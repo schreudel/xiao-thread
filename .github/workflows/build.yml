@@ -10,7 +10,7 @@ jobs:
       - name: Build UF2
         run: |
           REPO="https://github.com""/zephyrproject-rtos/zephyr.git"
-          git clone --depth 1 --branch v3.7.0 "$REPO" /tmp/zephyr/zephyr
+          git clone --depth 1 --branch v4.1.0 "$REPO" /tmp/zephyr/zephyr
           cd /tmp/zephyr
           west init -l zephyr
           west update -n -o=--depth=1 openthread hal_nordic cmsis mbedtls picolibc
