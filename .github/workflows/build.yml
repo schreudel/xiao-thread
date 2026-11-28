@@ -10,6 +10,7 @@ jobs:
       options: --user root
     env:
       ZEPHYR_SDK_INSTALL_DIR: /opt/toolchains/zephyr-sdk-0.17.0
+      ZEPHYR_BASE: /tmp/zephyr/zephyr
     steps:
       - name: Build UF2
         run: |
@@ -27,6 +28,10 @@ jobs:
             };
           };
           EOF
+
+          # Ueberschreibt den im Docker-Image voreingestellten Pfad
+          export ZEPHYR_BASE=/tmp/zephyr/zephyr
+          echo "ZEPHYR_BASE=$ZEPHYR_BASE"
 
           west build -p always -b xiao_ble/nrf52840 zephyr/samples/net/openthread/coprocessor -- \
             -DEXTRA_CONF_FILE="overlay-rcp.conf;overlay-usb-nrf-br.conf" \
