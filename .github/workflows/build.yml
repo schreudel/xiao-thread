@@ -9,8 +9,10 @@ jobs:
     steps:
       - name: Build UF2
         run: |
-          west init -m https://github.com --mr v3.7.0 /tmp/zephyr
+          REPO="https://github.com""/zephyrproject-rtos/zephyr.git"
+          git clone --depth 1 --branch v3.7.0 "$REPO" /tmp/zephyr/zephyr
           cd /tmp/zephyr
+          west init -l zephyr
           west update -n -o=--depth=1 openthread hal_nordic cmsis mbedtls picolibc
           west build -b xiao_ble/nrf52840 zephyr/samples/net/openthread/coprocessor -- -DOVERLAY_CONFIG="overlay-rcp.conf;overlay-usb.conf"
           cp build/zephyr/zephyr.uf2 $GITHUB_WORKSPACE/xiao-thread-rcp.uf2
