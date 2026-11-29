@@ -31,6 +31,7 @@ jobs:
           / {
             chosen {
               zephyr,ot-uart = &usb_cdc_acm_uart;
+              zephyr,entropy = &rng;
             };
           };
           EOF
@@ -40,7 +41,12 @@ jobs:
             -DSB_CONFIG_PARTITION_MANAGER=n \
             -DEXTRA_DTC_OVERLAY_FILE=/tmp/ncs/xiao.overlay \
             -DCONFIG_UART_CONSOLE=n \
-            -DCONFIG_UART_LINE_CTRL=y
+            -DCONFIG_UART_LINE_CTRL=y \
+            -DCONFIG_HW_CC3XX=n \
+            -DCONFIG_ENTROPY_CC3XX=n \
+            -DCONFIG_ISR_STACK_SIZE=4096 \
+            -DCONFIG_USB_REQUEST_BUFFER_SIZE=2048 \
+            -DCONFIG_USB_DEVICE_REMOTE_WAKEUP=n
 
       - name: Firmware pruefen
         run: |
@@ -48,6 +54,7 @@ jobs:
           # Funktionen, die Home Assistant verlangt (tx-security, tx-timing)
           grep -x 'CONFIG_NRF_802154_ENCRYPTION=y' .config
           grep -x 'CONFIG_NET_PKT_TXTIME=y' .config
+          grep -x 'CONFIG_ISR_STACK_SIZE=4096' .config
           # Die Firmware muss bei 0x27000 beginnen
           python3 -c "import struct; a=struct.unpack_from('<I', open('zephyr.uf2','rb').read(), 12)[0]; print('Startadresse', hex(a)); assert a == 0x27000"
           cp zephyr.uf2 "$GITHUB_WORKSPACE/xiao-thread-rcp.uf2"
