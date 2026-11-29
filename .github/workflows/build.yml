@@ -5,40 +5,53 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      # passt zu Zephyr v4.1.0 (enthält Zephyr SDK 0.17.0)
-      image: ghcr.io/zephyrproject-rtos/zephyr-build:v0.27.4
-      options: --user root
+      image: ghcr.io/nrfconnect/sdk-nrf-toolchain:v2.9.0
     env:
-      ZEPHYR_SDK_INSTALL_DIR: /opt/toolchains/zephyr-sdk-0.17.0
-      ZEPHYR_BASE: /tmp/zephyr/zephyr
+      ACCEPT_JLINK_LICENSE: 1
+    defaults:
+      run:
+        # bash ist noetig, damit die Werkzeuge im Container gefunden werden
+        shell: bash
     steps:
-      - name: Build UF2
+      - name: nRF Connect SDK laden
         run: |
-          git clone --depth 1 --branch v4.1.0 https://github.com/zephyrproject-rtos/zephyr.git /tmp/zephyr/zephyr
-          cd /tmp/zephyr
-          west init -l zephyr
-          west update --narrow -o=--depth=1 openthread hal_nordic cmsis mbedtls picolibc segger
+          mkdir -p /tmp/ncs
+          cd /tmp/ncs
+          west init -m https://github.com/nrfconnect/sdk-nrf --mr v2.9.0
+          west update --narrow -o=--depth=1
           west zephyr-export
 
-          # Das Board definiert den USB-Port (board_cdc_acm_uart) bereits selbst
-          cat << 'EOF' > /tmp/zephyr/xiao.overlay
+      - name: Build UF2
+        run: |
+          cd /tmp/ncs
+          export ZEPHYR_BASE=/tmp/ncs/zephyr
+
+          # OpenThread nutzt den USB-Port, den das XIAO-Board schon definiert
+          cat << 'EOF' > /tmp/ncs/xiao.overlay
           / {
             chosen {
-              zephyr,ot-uart = &board_cdc_acm_uart;
+              zephyr,ot-uart = &usb_cdc_acm_uart;
             };
           };
           EOF
 
-          # Ueberschreibt den im Docker-Image voreingestellten Pfad
-          export ZEPHYR_BASE=/tmp/zephyr/zephyr
-          echo "ZEPHYR_BASE=$ZEPHYR_BASE"
+          # Partition Manager aus: sonst passt die Startadresse nicht zum UF2-Bootloader
+          west build -p always --sysbuild -b xiao_ble/nrf52840 -d build nrf/samples/openthread/coprocessor -- \
+            -DSB_CONFIG_PARTITION_MANAGER=n \
+            -DEXTRA_DTC_OVERLAY_FILE=/tmp/ncs/xiao.overlay \
+            -DCONFIG_UART_CONSOLE=n \
+            -DCONFIG_UART_LINE_CTRL=y
 
-          west build -p always -b xiao_ble/nrf52840 zephyr/samples/net/openthread/coprocessor -- \
-            -DEXTRA_CONF_FILE="overlay-rcp.conf;overlay-usb-nrf-br.conf" \
-            -DEXTRA_DTC_OVERLAY_FILE=/tmp/zephyr/xiao.overlay \
-            -DCONFIG_UART_CONSOLE=n
+      - name: Firmware pruefen
+        run: |
+          cd /tmp/ncs/build/coprocessor/zephyr
+          # Funktionen, die Home Assistant verlangt (tx-security, tx-timing)
+          grep -x 'CONFIG_NRF_802154_ENCRYPTION=y' .config
+          grep -x 'CONFIG_NET_PKT_TXTIME=y' .config
+          # Die Firmware muss bei 0x27000 beginnen
+          python3 -c "import struct; a=struct.unpack_from('<I', open('zephyr.uf2','rb').read(), 12)[0]; print('Startadresse', hex(a)); assert a == 0x27000"
+          cp zephyr.uf2 "$GITHUB_WORKSPACE/xiao-thread-rcp.uf2"
 
-          cp build/zephyr/zephyr.uf2 "$GITHUB_WORKSPACE/xiao-thread-rcp.uf2"
       - name: Upload UF2
         uses: actions/upload-artifact@v4
         with:
